@@ -1,0 +1,52 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.8.34931.61
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Xtate.Persistence.Client", "src\Xtate.Persistence.Client\Xtate.Persistence.Client.csproj", "{9FB4E639-752D-43AD-86A1-E98595B51F14}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{A82F50AA-F87C-4943-97C8-C1FEC8D7D358}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test", "test", "{B1858B93-18AC-4136-972F-A9A03778A1E4}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "assets", "assets", "{D268391C-F99A-4C6F-AAFF-3D387AC841A3}"
+	ProjectSection(SolutionItems) = preProject
+		.editorconfig = .editorconfig
+		Directory.Build.props = Directory.Build.props
+		Directory.Packages.props = Directory.Packages.props
+		Global.Packages.props = Global.Packages.props
+		LICENSE = LICENSE
+		.github\workflows\publish.yml = .github\workflows\publish.yml
+		README.md = README.md
+		Version.props = Version.props
+		Xtate.Persistence.Client.sln.DotSettings = Xtate.Persistence.Client.sln.DotSettings
+	EndProjectSection
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Xtate.Persistence.Client.Test", "test\Xtate.Persistence.Client.Test\Xtate.Persistence.Client.Test.csproj", "{96D3732E-F4FE-4CBB-B6FA-CD96E2F6A78E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{9FB4E639-752D-43AD-86A1-E98595B51F14}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9FB4E639-752D-43AD-86A1-E98595B51F14}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9FB4E639-752D-43AD-86A1-E98595B51F14}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9FB4E639-752D-43AD-86A1-E98595B51F14}.Release|Any CPU.Build.0 = Release|Any CPU
+		{96D3732E-F4FE-4CBB-B6FA-CD96E2F6A78E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{96D3732E-F4FE-4CBB-B6FA-CD96E2F6A78E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{96D3732E-F4FE-4CBB-B6FA-CD96E2F6A78E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{96D3732E-F4FE-4CBB-B6FA-CD96E2F6A78E}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{9FB4E639-752D-43AD-86A1-E98595B51F14} = {A82F50AA-F87C-4943-97C8-C1FEC8D7D358}
+		{96D3732E-F4FE-4CBB-B6FA-CD96E2F6A78E} = {B1858B93-18AC-4136-972F-A9A03778A1E4}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {DD9DC7E1-F40B-439F-8D46-F6CBE51ED2C7}
+	EndGlobalSection
+EndGlobal
