@@ -141,4 +141,7 @@
   <data name="Exception_PersistenceUrlIsNotAllowed" xml:space="preserve">
     <value>The address of the persistence server must be HTTPS, or HTTP on this machine, without a user, a query and a fragment.</value>
   </data>
+  <data name="Exception_PersistenceUrlNeedsHttps" xml:space="preserve">
+    <value>On .NET Framework the address of the persistence server must be HTTPS: there HTTP/2 needs it.</value>
+  </data>
 </root>

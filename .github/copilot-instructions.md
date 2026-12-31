@@ -15,4 +15,4 @@ Read [`.agents/AGENTS.md`](../.agents/AGENTS.md) for architecture, hazards and c
 
 ## Before finishing
 
-Confirm both targets (`net11.0` and `net10.0`), what happens when a request or an answer is lost, the log records and their event ids, generated-file safety, and task-scoped changes.
+Confirm all targets (`net11.0`, `net10.0`, `netstandard2.0` and `net472`), what happens when a request or an answer is lost, the log records and their event ids, generated-file safety, and task-scoped changes.

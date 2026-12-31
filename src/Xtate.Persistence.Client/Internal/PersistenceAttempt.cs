@@ -28,12 +28,15 @@ internal sealed class PersistenceAttempt : IDisposable
 
 	private readonly CancellationTokenSource _cancellation;
 
-	private readonly CancellationTokenSource _limit;
+	/// <summary>Never disposed: the timer may still end the time while the attempt goes. It holds nothing.</summary>
+	private readonly CancellationTokenSource _limit = new();
+
+	private readonly ITimer _timer;
 
 	public PersistenceAttempt(TimeProvider timeProvider, CancellationToken disposedToken)
 	{
-		_limit = new CancellationTokenSource(PartTime, timeProvider);
 		_cancellation = CancellationTokenSource.CreateLinkedTokenSource(_limit.Token, disposedToken);
+		_timer = timeProvider.CreateTimer(static limit => ((CancellationTokenSource)limit!).Cancel(), _limit, PartTime, Timeout.InfiniteTimeSpan);
 	}
 
 	/// <summary>Cancelled when the time is over or the application is gone.</summary>
@@ -45,13 +48,13 @@ internal sealed class PersistenceAttempt : IDisposable
 
 	public void Dispose()
 	{
+		_timer.Dispose();
 		_cancellation.Dispose();
-		_limit.Dispose();
 	}
 
 #endregion
 
 	/// <summary>Something arrived or was sent: the time begins anew.</summary>
 	/// <param name="nextSize">How many bytes have to be sent or written until the next progress; they get more time.</param>
-	public void Progress(long nextSize = 0) => _limit.CancelAfter(PartTime + TimeSpan.FromSeconds(nextSize / BytesPerSecond));
+	public void Progress(long nextSize = 0) => _timer.Change(PartTime + TimeSpan.FromSeconds(nextSize / BytesPerSecond), Timeout.InfiniteTimeSpan);
 }

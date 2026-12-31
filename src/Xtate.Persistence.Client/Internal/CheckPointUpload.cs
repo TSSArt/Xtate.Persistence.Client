@@ -90,17 +90,17 @@ internal sealed class CheckPointUpload : IDisposable
 	/// <param name="checkPoint">The id of the check point.</param>
 	/// <param name="after">The check points it may follow.</param>
 	/// <param name="attempt">Limits the time.</param>
-	public async Task Commit(Guid checkPoint, IEnumerable<Guid> after, PersistenceAttempt attempt)
+	public async Task Commit(ByteString checkPoint, IEnumerable<ByteString> after, PersistenceAttempt attempt)
 	{
 		_attempt = attempt;
 		attempt.Progress(_size);
 
 		// The call lives longer than an attempt while it is sent ahead; from now on it ends with this one.
-		await using var registration = attempt.Token.Register(_call.Dispose).ConfigureAwait(false);
+		using var registration = attempt.Token.Register(_call.Dispose);
 
 		try
 		{
-			_sending = SendAfter(_sending, new WritePart { Commit = new Commit { CheckPoint = ToBytes(checkPoint), After = { after.Select(ToBytes) } } });
+			_sending = SendAfter(_sending, new WritePart { Commit = new Commit { CheckPoint = checkPoint, After = { after } } });
 
 			await _sending.ConfigureAwait(false);
 			await _call.RequestStream.CompleteAsync().ConfigureAwait(false);
@@ -114,9 +114,6 @@ internal sealed class CheckPointUpload : IDisposable
 			throw;
 		}
 	}
-
-	/// <summary>An empty one: nothing was ever written.</summary>
-	private static ByteString ToBytes(Guid checkPoint) => checkPoint == Guid.Empty ? ByteString.Empty : ByteString.CopyFrom(checkPoint.ToByteArray(bigEndian: true));
 
 	private void Send(Changes part, int size)
 	{

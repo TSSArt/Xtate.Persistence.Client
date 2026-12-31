@@ -3,10 +3,19 @@
 	<Import Condition="'$(Version)'==''" Project="..\..\Version.props" />
 
 	<PropertyGroup>
-		<TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+		<TargetFrameworks>net11.0;net10.0;netstandard2.0;net472</TargetFrameworks>
 		<PackageId>Xtate.Persistence.Client</PackageId>
 		<RepositoryUrl>https://github.com/TSSArt/Xtate.Persistence.Client</RepositoryUrl>
 	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(TargetFramework)'=='netstandard2.0' or '$(TargetFramework)'=='net472'">
+		<NoWarn>$(NoWarn);nullable</NoWarn>
+	</PropertyGroup>
+
+	<!-- The only HTTP/2 of .NET Framework. -->
+	<ItemGroup Condition="'$(TargetFramework)'=='net472'">
+		<PackageReference Include="System.Net.Http.WinHttpHandler" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="Xtate.SharedContent" PrivateAssets="all" />

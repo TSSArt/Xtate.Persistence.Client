@@ -150,10 +150,17 @@ internal sealed class PersistenceConnection : IAsyncInitialization, IDisposable
 			throw new InvalidOperationException(Resources.Exception_PersistenceUrlIsNotAllowed);
 		}
 
+#if NETFRAMEWORK
+		if (Handler is null && url.Scheme != Uri.UriSchemeHttps)
+		{
+			throw new InvalidOperationException(Resources.Exception_PersistenceUrlNeedsHttps);
+		}
+#endif
+
 		if (Options.KeyFile is { } keyFile)
 		{
 			// The settings may name an empty file name.
-			var key = keyFile.Length > 0 ? (await File.ReadAllTextAsync(keyFile).ConfigureAwait(false)).Trim() : string.Empty;
+			var key = keyFile.Length > 0 ? await ReadKey(keyFile).ConfigureAwait(false) : string.Empty;
 
 			// Checked here: the header would name a wrong value in its exception.
 			if (!IsToken(key))
@@ -174,19 +181,54 @@ internal sealed class PersistenceConnection : IAsyncInitialization, IDisposable
 			_headers.Add(TenantIdHeader, tenantId);
 		}
 
-		// Neither a redirect nor a proxy gets the key. A check point that is sent ahead holds its stream until it is committed: when a connection has no more, there is another one.
 		_channel = GrpcChannel.ForAddress(
 			url, new GrpcChannelOptions
 				 {
-					 HttpHandler = Handler ?? new SocketsHttpHandler
-											  {
-												  AllowAutoRedirect = false, UseProxy = false, UseCookies = false, EnableMultipleHttp2Connections = true, PooledConnectionLifetime = TimeSpan.FromMinutes(5)
-											  },
+					 HttpHandler = Handler ?? CreateHandler(),
 					 DisposeHttpClient = Handler is null,
 					 MaxReceiveMessageSize = null
 				 });
 
 		Client = new PersistenceClient(_channel);
+	}
+
+	/// <summary>
+	///     Whether changes may be sent before their check point. They hold a stream until then: when a connection has no more,
+	///     another one is needed, and .NET Standard cannot ask for that.
+	/// </summary>
+#if NET || NETFRAMEWORK
+	public static bool CanSendAhead => true;
+#else
+	public static bool CanSendAhead => false;
+#endif
+
+	/// <summary>Neither a redirect nor a proxy gets the key.</summary>
+#if NET
+	internal static SocketsHttpHandler CreateHandler() =>
+		new() { AllowAutoRedirect = false, UseProxy = false, UseCookies = false, EnableMultipleHttp2Connections = true, PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
+#elif NETFRAMEWORK
+
+	/// <remarks>The timeouts of its own would end a check point that is sent ahead; an attempt limits the time.</remarks>
+	internal static WinHttpHandler CreateHandler() =>
+		new()
+		{
+			AutomaticRedirection = false,
+			WindowsProxyUsePolicy = WindowsProxyUsePolicy.DoNotUseProxy,
+			CookieUsePolicy = CookieUsePolicy.IgnoreCookies,
+			EnableMultipleHttp2Connections = true,
+			SendTimeout = Timeout.InfiniteTimeSpan,
+			ReceiveHeadersTimeout = Timeout.InfiniteTimeSpan,
+			ReceiveDataTimeout = Timeout.InfiniteTimeSpan
+		};
+#else
+	internal static HttpClientHandler CreateHandler() => new() { AllowAutoRedirect = false, UseProxy = false, UseCookies = false };
+#endif
+
+	private static async ValueTask<string> ReadKey(string keyFile)
+	{
+		using var reader = new StreamReader(keyFile);
+
+		return (await reader.ReadToEndAsync().ConfigureAwait(false)).Trim();
 	}
 
 	public static bool IsName(string value) => IsToken(value) && value.Length <= MaxNameLength;

@@ -12,7 +12,8 @@ Xtate.Persistence.Client keeps what the state machines of an Xtate.Core host sto
 | `test/Xtate.Persistence.Client.Test/Xtate.Persistence.Client.Test.csproj` | MSTest tests against the real server |
 | `Xtate.Persistence.Client.sln` | Repository solution |
 
-The library and the tests target `net11.0` and `net10.0`.
+The library targets `net11.0`, `net10.0`, `netstandard2.0`, and `net472`. Tests target `net11.0`, `net10.0`, and, unless `SkipNetFrameworkTests=true`, `net472`
+with the tests that need no server. The HTTP handler differs by target: `PersistenceConnection.CreateHandler`.
 
 ## Architecture
 
@@ -52,6 +53,6 @@ The tests of the storages need the two connection strings of the README; without
 
 1. Decide whether the change belongs to the client, to the server or to the port in Xtate.Core.
 2. Add a focused test, also for a lost request and a lost answer.
-3. Build and test both targets.
+3. Build all targets and test those the tests have.
 4. Keep generated files and unrelated existing work untouched.
 5. Update the README when an option, a rule or an event id changes.

@@ -5,7 +5,16 @@
 		<IsPackable>false</IsPackable>
 	</PropertyGroup>
 
-	<ItemGroup>
+	<!-- ASP.NET Core and so the server do not run there: these are the tests that need none. -->
+	<PropertyGroup Condition="'$(SkipNetFrameworkTests)' != 'true'">
+		<TargetFrameworks>$(TargetFrameworks);net472</TargetFrameworks>
+	</PropertyGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)'=='net472'">
+		<Compile Remove="HostLink.cs;HostLog.cs;HostPartitionTest.cs;RemoteStorageTest.cs;TestHost.cs;TestServer.cs" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)'!='net472'">
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 	</ItemGroup>
 
@@ -14,7 +23,7 @@
 		<PackageReference Include="Microsoft.NET.Test.Sdk" />
 		<PackageReference Include="MSTest.TestAdapter" />
 		<PackageReference Include="MSTest.TestFramework" />
-		<PackageReference Include="Npgsql" />
+		<PackageReference Include="Npgsql" Condition="'$(TargetFramework)'!='net472'" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -22,11 +31,11 @@
 	</ItemGroup>
 
 	<!-- The real server: the tests need its database, as its own tests do. -->
-	<ItemGroup Condition="'$(UseProjectReference)'=='true'">
+	<ItemGroup Condition="'$(UseProjectReference)'=='true' and '$(TargetFramework)'!='net472'">
 		<ProjectReference Include="$(XtatePersistenceServerRepoPath)src\Xtate.Persistence.Server\Xtate.Persistence.Server.csproj" />
 	</ItemGroup>
 
-	<ItemGroup Condition="'$(UseProjectReference)'==''">
+	<ItemGroup Condition="'$(UseProjectReference)'=='' and '$(TargetFramework)'!='net472'">
 		<PackageReference Include="Xtate.Persistence.Server" />
 	</ItemGroup>
 

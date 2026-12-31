@@ -131,5 +131,14 @@ namespace Xtate.Persistence.Client {
                 return ResourceManager.GetString("Exception_PersistenceUrlIsNotAllowed", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to On .NET Framework the address of the persistence server must be HTTPS: there HTTP/2 needs it..
+        /// </summary>
+        internal static string Exception_PersistenceUrlNeedsHttps {
+            get {
+                return ResourceManager.GetString("Exception_PersistenceUrlNeedsHttps", resourceCulture);
+            }
+        }
     }
 }

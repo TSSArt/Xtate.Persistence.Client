@@ -8,7 +8,7 @@ applyTo: "src/**/*.cs"
 
 - Follow `.editorconfig`: tabs, nullable annotations, analyzer rules, using order, and existing naming conventions.
 - Match the AGPL header and current style in adjacent source files.
-- Preserve both target frameworks: use no API that only .NET 11 has.
+- Preserve all target frameworks: prefer an API that `netstandard2.0` has too; otherwise add it in `Polyfills`.
 - Preserve `ValueTask` and `ConfigureAwait(false)` patterns.
 
 ## Architecture
@@ -26,4 +26,4 @@ applyTo: "src/**/*.cs"
 ## Verification
 
 - Add focused tests for behavior changes, including error paths when relevant.
-- Build both targets.
+- Build all targets.

@@ -18,6 +18,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -78,14 +79,59 @@ public class PersistenceConnectionTest
 		}
 	}
 
-	private async Task<string> HeadersOf(string key, bool hasKey, string? tenantId)
+	/// <summary>HTTP/2 without TLS is not there on .NET Framework: the host fails at its start, not at the first call.</summary>
+	[TestMethod]
+	public async Task HttpOnThisMachine_IsRefusedOnlyOnNetFramework()
 	{
-		await File.WriteAllTextAsync(_keyFile, key);
+		var headers = HeadersOf(key: "key", hasKey: true, tenantId: null, url: "http://127.0.0.1/");
+
+#if NETFRAMEWORK
+		var exception = await Assert.ThrowsAsync<Exception>(() => headers);
+
+		Assert.Contains("HTTPS", exception.GetBaseException().Message);
+#else
+		Assert.AreEqual(expected: "authorization=Bearer key", await headers);
+#endif
+	}
+
+	[TestMethod]
+	[DataRow("http://example.com/")]
+	[DataRow("https://user@example.com/")]
+	[DataRow("https://example.com/?key=1")]
+	public async Task WrongUrl_IsRefused(string url)
+	{
+		var exception = await Assert.ThrowsAsync<Exception>(() => HeadersOf(key: "key", hasKey: true, tenantId: null, url));
+
+		Assert.IsInstanceOfType<InvalidOperationException>(exception.GetBaseException());
+	}
+
+	[TestMethod]
+	public void Handler_GivesTheKeyToNoProxyAndNoRedirect()
+	{
+		using var handler = PersistenceConnection.CreateHandler();
+
+		Assert.IsTrue(handler.EnableMultipleHttp2Connections);
+#if NETFRAMEWORK
+		Assert.IsFalse(handler.AutomaticRedirection);
+		Assert.AreEqual(WindowsProxyUsePolicy.DoNotUseProxy, handler.WindowsProxyUsePolicy);
+		Assert.AreEqual(CookieUsePolicy.IgnoreCookies, handler.CookieUsePolicy);
+		CollectionAssert.AreEqual(
+			new[] { Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan }, new[] { handler.SendTimeout, handler.ReceiveHeadersTimeout, handler.ReceiveDataTimeout });
+#else
+		Assert.IsFalse(handler.AllowAutoRedirect);
+		Assert.IsFalse(handler.UseProxy);
+		Assert.IsFalse(handler.UseCookies);
+#endif
+	}
+
+	private async Task<string> HeadersOf(string key, bool hasKey, string? tenantId, string url = "https://127.0.0.1/")
+	{
+		File.WriteAllText(_keyFile, key);
 
 		await using var container = Container.Create<LoggingModule>(services =>
 																				  {
 																					  services.AddConstant(
-																						  new PersistenceClientOptions { Url = new Uri("http://127.0.0.1/"), KeyFile = hasKey ? _keyFile : null, TenantId = tenantId });
+																						  new PersistenceClientOptions { Url = new Uri(url), KeyFile = hasKey ? _keyFile : null, TenantId = tenantId });
 																					  services.AddConstant(TimeProvider.System);
 																					  services.AddModule<PersistenceClientModule>();
 																				  });

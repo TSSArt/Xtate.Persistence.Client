@@ -48,8 +48,11 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 	/// <summary>The size of the data <see cref="_storage" /> was created with: it is not in its log.</summary>
 	private int _baselineSize;
 
-	/// <summary>The check points the storage on the server may have now: the last known one and the attempts without an answer.</summary>
-	private List<Guid> _possibleCheckPoints = [];
+	/// <summary>
+	///     The check points the storage on the server may have now: the last known one, empty when nothing was ever written, and
+	///     the attempts without an answer.
+	/// </summary>
+	private List<ByteString> _possibleCheckPoints = [];
 
 	/// <summary>How many of the changes the upload has.</summary>
 	private int _sentCount;
@@ -70,7 +73,7 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 	{
 		Dispose();
 
-		return ValueTask.CompletedTask;
+		return default;
 	}
 
 #endregion
@@ -155,7 +158,7 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 			_baselineSize = dataSize;
 		}
 
-		return ValueTask.CompletedTask;
+		return default;
 	}
 
 #endregion
@@ -166,7 +169,7 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 		_unsentSize += change.CalculateSize();
 
 		// After a failure everything is sent anew at the check point.
-		if (_unsentSize >= CheckPointUpload.PartSize && _upload is not { HasFailed: true })
+		if (PersistenceConnection.CanSendAhead && _unsentSize >= CheckPointUpload.PartSize && _upload is not { HasFailed: true })
 		{
 			SendChanges();
 		}
@@ -175,7 +178,7 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 	private void SendChanges()
 	{
 		_upload ??= new CheckPointUpload(Connection, id);
-		_upload.Send(_changes[_sentCount..]);
+		_upload.Send(_changes.GetRange(_sentCount, _changes.Count - _sentCount));
 		_sentCount = _changes.Count;
 		_unsentSize = 0;
 	}
@@ -188,7 +191,7 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 	}
 
 	/// <returns>The id of the check point that is written.</returns>
-	private async Task<Guid> Write(PersistenceAttempt attempt)
+	private async Task<ByteString> Write(PersistenceAttempt attempt)
 	{
 		if (_upload is { HasFailed: true })
 		{
@@ -199,7 +202,7 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 
 		SendChanges();
 
-		var checkPoint = Guid.NewGuid();
+		var checkPoint = ByteString.CopyFrom(Guid.NewGuid().ToByteArray());
 		var after = _possibleCheckPoints.ToArray();
 
 		// From here on it may be written, whatever is heard of it.
@@ -232,7 +235,7 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 
 				if (isFirst)
 				{
-					_possibleCheckPoints = [part.CheckPoint.IsEmpty ? Guid.Empty : new Guid(part.CheckPoint.Span, bigEndian: true)];
+					_possibleCheckPoints = [part.CheckPoint];
 					isFirst = false;
 				}
 
