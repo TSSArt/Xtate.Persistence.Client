@@ -25,7 +25,7 @@
 		<PackageReference Include="ConfigureAwaitChecker.Analyzer" PrivateAssets="all" />
 	</ItemGroup>
 
-	<!-- The contract. The file is a copy: that of Xtate.Persistence.Server is edited, and Bundle.proj of the main repository copies it. -->
+	<!-- The contract. The file is the same as that of Xtate.Persistence.Server: change both together. -->
 	<ItemGroup>
 		<Protobuf Include="Protos\persistence.proto" GrpcServices="Client" Access="Internal" />
 	</ItemGroup>

@@ -32,7 +32,7 @@ Public are the module and its options. Everything else is internal.
 - Use Xtate.IoC modules, `[InstantiatedByIoC]` and `[SetByIoC]`.
 - Fail closed: a wrong option fails the start of the host, and a partition the options do not name is refused.
 - Never log the key, or a name or a value of a pair.
-- `Protos/persistence.proto` is a copy of the file in Xtate.Persistence.Server: change it there.
+- `Protos/persistence.proto` is the same as the file in Xtate.Persistence.Server: change both together.
 - An event id is a named constant from the range of its class in the README.
 - Treat `Directory.Build.props` and `Global.Packages.props` as generated; keep package versions in `Directory.Packages.props`.
 - Ignore `bin`, `obj`, `TestResults`, and IDE metadata.

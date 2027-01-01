@@ -44,14 +44,8 @@ public class CheckPointUploadTest
 	[Timeout(30000)]
 	public async Task ServerRefusesWhileTheCheckPointIsSent_TheRefusalIsTheResult()
 	{
-		using var server = new RefusingServer();
-		await using var container = Container.Create<LoggingModule>(services =>
-																	{
-																		services.AddConstant(new PersistenceClientOptions { Url = new Uri("http://127.0.0.1/") });
-																		services.AddConstant<HttpMessageHandler>(server);
-																		services.AddConstant(TimeProvider.System);
-																		services.AddModule<PersistenceClientModule>();
-																	});
+		using var server = new RefusingServer(new CutOffStream());
+		await using var container = CreateContainer(server);
 		var connection = await container.GetRequiredService<PersistenceConnection>();
 		using var attempt = new PersistenceAttempt(TimeProvider.System, CancellationToken.None);
 		using var upload = new CheckPointUpload(connection, new StorageId { Partition = "sm-root", Key = "ctx" });
@@ -69,8 +63,56 @@ public class CheckPointUploadTest
 		Assert.AreEqual(StatusCode.Unauthenticated, refusal.StatusCode);
 	}
 
-	/// <summary>Cuts off what is sent, and gives its reason when the test says so.</summary>
-	private sealed class RefusingServer : HttpMessageHandler
+	/// <summary>
+	///     About one of 200 refused uploads over the real HTTP/2 client: the response is there, but the write that was under
+	///     way never ends.
+	/// </summary>
+	[TestMethod]
+	[Timeout(30000)]
+	public async Task ServerRefusesAndTheWriteNeverEnds_TheRefusalIsTheResult()
+	{
+		using var server = new RefusingServer(new StuckStream());
+		await using var container = CreateContainer(server);
+		var connection = await container.GetRequiredService<PersistenceConnection>();
+		using var attempt = new PersistenceAttempt(TimeProvider.System, CancellationToken.None);
+		using var upload = new CheckPointUpload(connection, new StorageId { Partition = "sm-root", Key = "ctx" });
+
+		server.Refuse();
+
+		var refusal = await Assert.ThrowsExactlyAsync<RpcException>(() => upload.Commit(ByteString.CopyFrom(new byte[16]), [], attempt));
+		Assert.AreEqual(StatusCode.Unauthenticated, refusal.StatusCode);
+	}
+
+	[TestMethod]
+	[Timeout(30000)]
+	public async Task ServerDoesNotAnswerAndTheWriteNeverEnds_TheTimeOfTheAttemptEndsTheCommit()
+	{
+		using var server = new RefusingServer(new StuckStream());
+		await using var container = CreateContainer(server);
+		var connection = await container.GetRequiredService<PersistenceConnection>();
+		var clock = new ShiftedClock();
+		using var attempt = new PersistenceAttempt(clock, CancellationToken.None);
+		using var upload = new CheckPointUpload(connection, new StorageId { Partition = "sm-root", Key = "ctx" });
+
+		var writing = upload.Commit(ByteString.CopyFrom(new byte[16]), [], attempt);
+		clock.Advance(TimeSpan.FromMinutes(1));
+
+		var timeout = await Assert.ThrowsExactlyAsync<RpcException>(() => writing);
+		Assert.AreEqual(StatusCode.Cancelled, timeout.StatusCode);
+		Assert.IsTrue(attempt.IsTimeOver);
+	}
+
+	private static Container CreateContainer(HttpMessageHandler server) =>
+		Container.Create<LoggingModule>(services =>
+										{
+											services.AddConstant(new PersistenceClientOptions { Url = new Uri("http://127.0.0.1/") });
+											services.AddConstant(server);
+											services.AddConstant(TimeProvider.System);
+											services.AddModule<PersistenceClientModule>();
+										});
+
+	/// <summary>Takes what is sent as <paramref name="upload" /> does, and gives its reason when the test says so.</summary>
+	private sealed class RefusingServer(Stream upload) : HttpMessageHandler
 	{
 		private readonly TaskCompletionSource _refused = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -78,7 +120,7 @@ public class CheckPointUploadTest
 
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
 		{
-			_ = request.Content!.CopyToAsync(new CutOffStream(), token);
+			_ = request.Content!.CopyToAsync(upload, token);
 			await _refused.Task.WaitAsync(token);
 
 			return new HttpResponseMessage(HttpStatusCode.OK)
@@ -94,5 +136,10 @@ public class CheckPointUploadTest
 	private sealed class CutOffStream : MemoryStream
 	{
 		public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken token = default) => ValueTask.FromException(new TaskCanceledException());
+	}
+
+	private sealed class StuckStream : MemoryStream
+	{
+		public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken token = default) => new(new TaskCompletionSource().Task);
 	}
 }

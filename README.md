@@ -86,8 +86,8 @@ The server has to allow the host its `HostPartition` too, in its event `OnPartit
 
 ## Contract
 
-`src/Xtate.Persistence.Client/Protos/persistence.proto` is a copy: the file is edited in Xtate.Persistence.Server. In the main repository `dotnet msbuild Bundle.proj`
-copies it, and `verify.ps1` compares the two.
+`src/Xtate.Persistence.Client/Protos/persistence.proto` is the contract of Xtate.Persistence.Server. Each project that speaks it
+has its own file: change all of them together. In the main repository `verify.ps1` checks that they are the same.
 
 ## Event ids
 
@@ -97,7 +97,6 @@ The log records of this project use the event ids 35000–35999: `PersistenceCon
 ## Tests
 
 `test/Xtate.Persistence.Client.Test` runs against the real server with a PostgreSQL schema of the test, over a link that loses requests and
-answers, and with the engine. `XTXDB_PERSISTENCE_MIGRATOR` and `XTXDB_PERSISTENCE_RUNTIME` hold the connection strings of a user that may create
-a schema and of a restricted one; without them `XTXDB_IDENTITY_MIGRATOR` and `XTXDB_IDENTITY_RUNTIME` are used. Without either pair these
-tests are inconclusive, which is not a pass. On `net472`, where the server does not run, only the tests of the options, the handler and the time of an
+answers, and with the engine. The tests start a PostgreSQL server of their own (`TestPostgres`) and need only an installed PostgreSQL:
+`winget install PostgreSQL.PostgreSQL.19`. Without it these tests are inconclusive, which is not a pass. On `net472`, where the server does not run, only the tests of the options, the handler and the time of an
 attempt are there.

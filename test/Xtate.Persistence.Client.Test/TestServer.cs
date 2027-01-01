@@ -26,7 +26,6 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Npgsql;
 using Xtate.Persistence.Server;
 
@@ -34,11 +33,8 @@ namespace Xtate.Persistence.Client.Test;
 
 /// <summary>
 ///     The real persistence server on a free port of this machine: everybody may use everything, unless the test says
-///     otherwise. Its tables are in a schema of their own, <c>xc_&lt;random&gt;</c>, which is dropped on disposal.
-///     The connection strings of a user that may create a schema and of a restricted one are read from
-///     <c>XTXDB_PERSISTENCE_MIGRATOR</c> and <c>XTXDB_PERSISTENCE_RUNTIME</c> or from <c>XTXDB_IDENTITY_MIGRATOR</c>
-///     and <c>XTXDB_IDENTITY_RUNTIME</c>; from the user or the process environment. Without a pair the test is
-///     inconclusive.
+///     otherwise. Its tables are in a schema of their own, <c>xc_&lt;random&gt;</c>, in the database of
+///     <see cref="TestPostgres" />.
 /// </summary>
 internal sealed class TestServer : IAsyncDisposable
 {
@@ -68,7 +64,6 @@ internal sealed class TestServer : IAsyncDisposable
 			await _app.DisposeAsync();
 		}
 
-		await Execute($"drop schema if exists {_schema} cascade");
 		await _runtime.DisposeAsync();
 		await _migrator.DisposeAsync();
 	}
@@ -78,20 +73,13 @@ internal sealed class TestServer : IAsyncDisposable
 	/// <param name="refused">The one partition nobody may use.</param>
 	public static async Task<TestServer> Start(string? refused = null)
 	{
-		var migrator = Variable("MIGRATOR");
-		var runtime = Variable("RUNTIME");
-
-		if (string.IsNullOrEmpty(migrator) || string.IsNullOrEmpty(runtime))
-		{
-			Assert.Inconclusive("Needs a provisioned database: set XTXDB_PERSISTENCE_MIGRATOR and XTXDB_PERSISTENCE_RUNTIME to the connection strings of its migrator and runtime roles.");
-		}
-
-		var server = new TestServer(migrator, runtime);
+		var postgres = await TestPostgres.Get();
+		var server = new TestServer(postgres.Migrator, postgres.Runtime);
 
 		try
 		{
 			await server.Execute($"create schema {server._schema}");
-			await new PersistenceDatabase(NullLogger<PersistenceDatabase>.Instance).Migrate(server._migrator, new NpgsqlConnectionStringBuilder(runtime).Username!, CancellationToken.None);
+			await new PersistenceDatabase(NullLogger<PersistenceDatabase>.Instance).Migrate(server._migrator, postgres.RuntimeRole, CancellationToken.None);
 			await server.Run(refused);
 
 			return server;
@@ -154,12 +142,4 @@ internal sealed class TestServer : IAsyncDisposable
 	}
 
 	private NpgsqlDataSource DataSource(string connectionString) => NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(connectionString) { SearchPath = _schema });
-
-	private static string? Variable(string role) => Read("XTXDB_PERSISTENCE_" + role) ?? Read("XTXDB_IDENTITY_" + role);
-
-	/// <remarks>
-	///     The user environment comes first: a process has the variables of the time when the program that runs the tests,
-	///     such as Visual Studio, was started.
-	/// </remarks>
-	private static string? Read(string name) => Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User) ?? Environment.GetEnvironmentVariable(name);
 }

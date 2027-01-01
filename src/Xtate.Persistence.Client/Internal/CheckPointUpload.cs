@@ -99,21 +99,17 @@ internal sealed class CheckPointUpload : IDisposable
 		// The call lives longer than an attempt while it is sent ahead; from now on it ends with this one.
 		using var registration = attempt.Token.Register(_call.Dispose);
 
-		try
-		{
-			_sending = SendAfter(_sending, new WritePart { Commit = new Commit { CheckPoint = checkPoint, After = { after } } });
+		_sending = Finish(new WritePart { Commit = new Commit { CheckPoint = checkPoint, After = { after } } });
 
-			await _sending.ConfigureAwait(false);
-			await _call.RequestStream.CompleteAsync().ConfigureAwait(false);
-			await _call.ResponseAsync.ConfigureAwait(false);
-		}
-		catch (Exception) when (!attempt.Token.IsCancellationRequested)
-		{
-			// The server ended the call while something was sent: only its status says why, the write is just cancelled.
-			await _call.ResponseAsync.ConfigureAwait(false);
+		// Only the response says what became of the check point, and nobody waits for the writes: when the server ends the
+		// call while something is sent, the write under way is cancelled or never ends.
+		await _call.ResponseAsync.ConfigureAwait(false);
+	}
 
-			throw;
-		}
+	private async Task Finish(WritePart commit)
+	{
+		await SendAfter(_sending, commit).ConfigureAwait(false);
+		await _call.RequestStream.CompleteAsync().ConfigureAwait(false);
 	}
 
 	private void Send(Changes part, int size)
