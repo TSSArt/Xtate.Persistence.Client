@@ -56,7 +56,8 @@ internal sealed class CheckPointUpload : IDisposable
 
 		// Nobody waits for what is dropped: its failure is no news.
 		_sending.ContinueWith(static task => task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-		_call.ResponseAsync.ContinueWith(static task => task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+		_call.ResponseAsync.ContinueWith(
+			static task => task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 	}
 
 #endregion

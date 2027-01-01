@@ -56,7 +56,7 @@ public class CheckPointUploadTest
 		using var attempt = new PersistenceAttempt(TimeProvider.System, CancellationToken.None);
 		using var upload = new CheckPointUpload(connection, new StorageId { Partition = "sm-root", Key = "ctx" });
 
-		var writing = upload.Commit(ByteString.CopyFrom(new byte[16]), after: [], attempt);
+		var writing = upload.Commit(ByteString.CopyFrom(new byte[16]), [], attempt);
 
 		while (!upload.HasFailed)
 		{

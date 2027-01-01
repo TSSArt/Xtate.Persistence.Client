@@ -30,8 +30,8 @@ public class PersistenceClientOptions
 	public string? KeyFile { get; init; }
 
 	/// <summary>
-	///     The tenant this host works for: 1 to 128 printable ASCII characters without a space. <see langword="null" />: none is
-	///     sent, and the server decides whether it needs one.
+	///     The tenant this host works for: 1 to 128 printable ASCII characters without a space. <see langword="null" />:
+	///     none is sent, and the server decides whether it needs one.
 	/// </summary>
 	public string? TenantId { get; init; }
 

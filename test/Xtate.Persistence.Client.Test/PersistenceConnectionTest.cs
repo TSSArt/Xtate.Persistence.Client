@@ -46,8 +46,7 @@ public class PersistenceConnectionTest
 	[DataRow(true, null, "authorization=Bearer key")]
 	[DataRow(false, "one", "tenant-id=one")]
 	[DataRow(true, "one", "authorization=Bearer key, tenant-id=one")]
-	public async Task KeyAndTenant_AreSentWhenTheyAreNamed(bool hasKey, string? tenantId, string expected) =>
-		Assert.AreEqual(expected, await HeadersOf(key: "key", hasKey, tenantId));
+	public async Task KeyAndTenant_AreSentWhenTheyAreNamed(bool hasKey, string? tenantId, string expected) => Assert.AreEqual(expected, await HeadersOf(key: "key", hasKey, tenantId));
 
 	[TestMethod]
 	[DataRow("", null)]
@@ -124,17 +123,20 @@ public class PersistenceConnectionTest
 #endif
 	}
 
-	private async Task<string> HeadersOf(string key, bool hasKey, string? tenantId, string url = "https://127.0.0.1/")
+	private async Task<string> HeadersOf(string key,
+										 bool hasKey,
+										 string? tenantId,
+										 string url = "https://127.0.0.1/")
 	{
 		File.WriteAllText(_keyFile, key);
 
 		await using var container = Container.Create<LoggingModule>(services =>
-																				  {
-																					  services.AddConstant(
-																						  new PersistenceClientOptions { Url = new Uri(url), KeyFile = hasKey ? _keyFile : null, TenantId = tenantId });
-																					  services.AddConstant(TimeProvider.System);
-																					  services.AddModule<PersistenceClientModule>();
-																				  });
+																	{
+																		services.AddConstant(
+																			new PersistenceClientOptions { Url = new Uri(url), KeyFile = hasKey ? _keyFile : null, TenantId = tenantId });
+																		services.AddConstant(TimeProvider.System);
+																		services.AddModule<PersistenceClientModule>();
+																	});
 
 		var connection = await container.GetRequiredService<PersistenceConnection>();
 		var client = connection.Client;

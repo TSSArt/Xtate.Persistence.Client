@@ -30,9 +30,9 @@ namespace Xtate.Persistence.Client.Services;
 ///     it is read from memory only. The changes are collected; a full buffer of them is sent ahead, and a check point
 ///     sends the rest and has the server write them all.
 ///     <para>
-///         A check point that got no answer may be written or not. So every attempt has an id of its own, and the next one
-///         names all of them: the server writes when its last check point is one of these. Any other one means that somebody
-///         else wrote.
+///         A check point that got no answer may be written or not. So every attempt has an id of its own, and the next
+///         one names all of them: the server writes when its last check point is one of these. Any other one means that
+///         somebody else wrote.
 ///     </para>
 /// </summary>
 /// <param name="id">The partition of the tree, the section of an invoked state machine, and the key of the storage.</param>
@@ -49,8 +49,8 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 	private int _baselineSize;
 
 	/// <summary>
-	///     The check points the storage on the server may have now: the last known one, empty when nothing was ever written, and
-	///     the attempts without an answer.
+	///     The check points the storage on the server may have now: the last known one, empty when nothing was ever
+	///     written, and the attempts without an answer.
 	/// </summary>
 	private List<ByteString> _possibleCheckPoints = [];
 
@@ -132,7 +132,10 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 		catch (StorageLockedException ex)
 		{
 			await Logger.Write(
-				Level.Warning, LockedEventId, $@"Storage may not be written by this host any more: nothing is written. Partition: [{id.Partition:@partition}], Section: [{id.Section:@section}], Key: [{id.Key:@key}].", ex).ConfigureAwait(false);
+							Level.Warning, LockedEventId,
+							$@"Storage may not be written by this host any more: nothing is written. Partition: [{id.Partition:@partition}], Section: [{id.Section:@section}], Key: [{id.Key:@key}].",
+							ex)
+						.ConfigureAwait(false);
 
 			throw;
 		}
@@ -141,8 +144,8 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 	}
 
 	/// <remarks>
-	///     The server keeps no overwritten and removed values, only the memory of this object does. It is rebuilt when they take
-	///     at least as many bytes as the current data.
+	///     The server keeps no overwritten and removed values, only the memory of this object does. It is rebuilt when
+	///     they take at least as many bytes as the current data.
 	/// </remarks>
 	public ValueTask Shrink()
 	{
@@ -197,7 +200,10 @@ internal sealed class RemoteStorage(StorageId id) : ITransactionalStorage, IAsyn
 		{
 			DropUpload();
 
-			await Logger.Write(Level.Debug, SentAnewEventId, $@"Changes that were sent ahead did not stay: they are sent anew. Partition: [{id.Partition:@partition}], Section: [{id.Section:@section}], Key: [{id.Key:@key}].").ConfigureAwait(false);
+			await Logger.Write(
+							Level.Debug, SentAnewEventId,
+							$@"Changes that were sent ahead did not stay: they are sent anew. Partition: [{id.Partition:@partition}], Section: [{id.Section:@section}], Key: [{id.Key:@key}].")
+						.ConfigureAwait(false);
 		}
 
 		SendChanges();

@@ -20,11 +20,11 @@ namespace Xtate.Persistence.Client.Internal;
 /// <summary>One attempt to have the server do something. It fails when nothing happens for a few seconds.</summary>
 internal sealed class PersistenceAttempt : IDisposable
 {
-	/// <summary>How long the server has for an answer, or for the next part of it.</summary>
-	private static readonly TimeSpan PartTime = TimeSpan.FromSeconds(5);
-
 	/// <summary>The slowest transfer that is waited for.</summary>
 	private const double BytesPerSecond = 1024 * 1024;
+
+	/// <summary>How long the server has for an answer, or for the next part of it.</summary>
+	private static readonly TimeSpan PartTime = TimeSpan.FromSeconds(5);
 
 	private readonly CancellationTokenSource _cancellation;
 

@@ -15,15 +15,15 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-using Xtate.IoC;
 using Xtate.Persistence.Client.Internal;
 using Xtate.Persistence.Protocol;
 
 namespace Xtate.Persistence.Client.Services;
 
 /// <summary>
-///     Keeps what the state machines store on the persistence server. What the host itself stores goes to the partition the
-///     options name for it; without one it is refused: hosts that do not say who they are would share it.
+///     Keeps what the state machines store on the persistence server. What the host itself stores goes to the
+///     partition the options name for it; without one it is refused: hosts that do not say who they are would share
+///     it.
 /// </summary>
 [InstantiatedByIoC]
 internal sealed class RemoteStorageProvider : IStorageProvider
@@ -86,7 +86,9 @@ internal sealed class RemoteStorageProvider : IStorageProvider
 			request.Section = section;
 		}
 
-		await Connection.Ask(operation: @"Remove", partition, async attempt => await Connection.Client.RemoveAsync(request, Connection.Call(attempt.Token)).ConfigureAwait(false)).ConfigureAwait(false);
+		await Connection.Ask(
+							operation: @"Remove", partition, async attempt => await Connection.Client.RemoveAsync(request, Connection.Call(attempt.Token)).ConfigureAwait(false))
+						.ConfigureAwait(false);
 	}
 
 	public ValueTask RemoveAllTransactionalStorage(string? partition, string? section) => Removals.Remove(PartitionOnServer(partition), section);
@@ -97,8 +99,8 @@ internal sealed class RemoteStorageProvider : IStorageProvider
 	private string PartitionOnServer(string? partition) =>
 		partition switch
 		{
-			null or EngineHostPartition when _hostPartition is not null                                                                      => _hostPartition,
+			null or EngineHostPartition when _hostPartition is not null => _hostPartition,
 			not null when partition.Length > StateMachinePrefix.Length && partition.StartsWith(StateMachinePrefix, StringComparison.Ordinal) => partition,
-			_                                                                                                                                => throw new NotSupportedException(Res.Format(Resources.Exception_PartitionIsNotKept, partition))
+			_ => throw new NotSupportedException(Res.Format(Resources.Exception_PartitionIsNotKept, partition))
 		};
 }

@@ -19,7 +19,6 @@ using System;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Xtate.IoC;
-using Xtate.Logging;
 using Xtate.Logging.DependencyInjection;
 using Xtate.Logging.Provider;
 using Xtate.Persistence.Client.DependencyInjection;

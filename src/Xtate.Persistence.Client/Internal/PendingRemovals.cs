@@ -15,7 +15,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-using Xtate.IoC;
 using Xtate.Logging;
 using Xtate.Persistence.Protocol;
 
@@ -36,10 +35,10 @@ internal sealed class PendingRemovals
 
 	private static readonly TimeSpan RepeatDelay = TimeSpan.FromSeconds(10);
 
+	private readonly HashSet<(string Partition, string? Section)> _pending = [];
+
 	/// <summary>Held while a removal is repeated: nobody opens the storage meanwhile.</summary>
 	private readonly SemaphoreSlim _turn = new(initialCount: 1);
-
-	private readonly HashSet<(string Partition, string? Section)> _pending = [];
 
 	/// <summary>Guarded by the lock of <see cref="_pending" />, as the set is.</summary>
 	private bool _isRepeating;
@@ -72,8 +71,10 @@ internal sealed class PendingRemovals
 			}
 
 			await Logger.Write(
-				Level.Warning, RemovalPostponedEventId,
-				$@"What an ended state machine kept is not removed yet: that is tried again while the application runs, and stays undone when it stops before. Partition: [{partition:@partition}], Section: [{section:@section}].", ex).ConfigureAwait(false);
+							Level.Warning, RemovalPostponedEventId,
+							$@"What an ended state machine kept is not removed yet: that is tried again while the application runs, and stays undone when it stops before. Partition: [{partition:@partition}], Section: [{section:@section}].",
+							ex)
+						.ConfigureAwait(false);
 
 			if (!isRepeating)
 			{
@@ -133,7 +134,10 @@ internal sealed class PendingRemovals
 						Forget(partition, section);
 
 						await Logger.Write(
-							Level.Warning, RemovalRefusedEventId, $@"What an ended state machine kept is not removed: this host has no state machine with its session any more. Unless another host has one, it stays until a new root starts with the session. Partition: [{partition:@partition}], Section: [{section:@section}].", ex).ConfigureAwait(false);
+										Level.Warning, RemovalRefusedEventId,
+										$@"What an ended state machine kept is not removed: this host has no state machine with its session any more. Unless another host has one, it stays until a new root starts with the session. Partition: [{partition:@partition}], Section: [{section:@section}].",
+										ex)
+									.ConfigureAwait(false);
 					}
 					catch (PersistenceException)
 					{
@@ -163,7 +167,8 @@ internal sealed class PendingRemovals
 	{
 		Forget(partition, section);
 
-		await Logger.Write(Level.Info, RemovedAtLastEventId, $@"What an ended state machine kept is removed at last. Partition: [{partition:@partition}], Section: [{section:@section}].").ConfigureAwait(false);
+		await Logger.Write(Level.Info, RemovedAtLastEventId, $@"What an ended state machine kept is removed at last. Partition: [{partition:@partition}], Section: [{section:@section}].")
+					.ConfigureAwait(false);
 	}
 
 	/// <summary>The removals that would take what the section keeps from now on: its own, and that of the partition.</summary>
@@ -192,6 +197,8 @@ internal sealed class PendingRemovals
 			request.Section = section;
 		}
 
-		await Connection.Ask(operation: @"Remove", partition, async attempt => await Connection.Client.RemoveAsync(request, Connection.Call(attempt.Token)).ConfigureAwait(false)).ConfigureAwait(false);
+		await Connection.Ask(
+							operation: @"Remove", partition, async attempt => await Connection.Client.RemoveAsync(request, Connection.Call(attempt.Token)).ConfigureAwait(false))
+						.ConfigureAwait(false);
 	}
 }

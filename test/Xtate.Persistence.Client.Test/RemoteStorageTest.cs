@@ -108,7 +108,7 @@ public class RemoteStorageTest
 		{
 			for (var i = 1; i <= 5; i++)
 			{
-				Set(storage, key: 1, value: i);
+				Set(storage, key: 1, i);
 				await storage.CheckPoint(0);
 				await storage.Shrink();
 				Assert.AreEqual(i, Get(storage, key: 1));
@@ -147,7 +147,7 @@ public class RemoteStorageTest
 
 		await using var openedAgain = await Open(host);
 		CollectionAssert.AreEqual(new[] { 3, 3 }, new[] { Get(openedAgain, key: 1), Get(openedAgain, key: 200) });
-		Assert.IsFalse(host.Log.Records.Any(static record => record.EventId is 35001 or 35201), "Nothing was sent anew.");
+		Assert.IsFalse(host.Log.Records.Any(static record => record.EventId is 35001 or 35201), message: "Nothing was sent anew.");
 	}
 
 	[TestMethod]
@@ -228,7 +228,10 @@ public class RemoteStorageTest
 		Assert.AreEqual(expected: 0, await server.Count("pair"));
 	}
 
-	/// <summary>The removal of the partition would take the section, and that of the section what is written there from now on.</summary>
+	/// <summary>
+	///     The removal of the partition would take the section, and that of the section what is written there from now
+	///     on.
+	/// </summary>
 	[TestMethod]
 	[Timeout(30000)]
 	[DataRow(null)]

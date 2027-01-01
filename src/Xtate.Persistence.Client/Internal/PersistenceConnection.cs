@@ -134,7 +134,10 @@ internal sealed class PersistenceConnection : IAsyncInitialization, IDisposable
 					}
 
 					await Logger.Write(
-						Level.Debug, AskRepeatedEventId, $@"Persistence server did not carry out a request: it is repeated. Operation: [{operation:@operation}], Partition: [{partition:@partition}].", ex).ConfigureAwait(false);
+									Level.Debug, AskRepeatedEventId,
+									$@"Persistence server did not carry out a request: it is repeated. Operation: [{operation:@operation}], Partition: [{partition:@partition}].",
+									ex)
+								.ConfigureAwait(false);
 				}
 			}
 
@@ -207,7 +210,6 @@ internal sealed class PersistenceConnection : IAsyncInitialization, IDisposable
 	internal static SocketsHttpHandler CreateHandler() =>
 		new() { AllowAutoRedirect = false, UseProxy = false, UseCookies = false, EnableMultipleHttp2Connections = true, PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
 #elif NETFRAMEWORK
-
 	/// <remarks>The timeouts of its own would end a check point that is sent ahead; an attempt limits the time.</remarks>
 	internal static WinHttpHandler CreateHandler() =>
 		new()

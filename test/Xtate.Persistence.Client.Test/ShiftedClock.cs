@@ -18,6 +18,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace Xtate.Persistence.Client.Test;
 
@@ -62,7 +63,10 @@ internal sealed class ShiftedClock : TimeProvider
 		}
 	}
 
-	public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+	public override ITimer CreateTimer(TimerCallback callback,
+									   object? state,
+									   TimeSpan dueTime,
+									   TimeSpan period)
 	{
 		var timer = new ShiftedTimer(this, callback, state);
 		timer.Change(dueTime, period);
@@ -93,7 +97,7 @@ internal sealed class ShiftedClock : TimeProvider
 
 	#region Interface IAsyncDisposable
 
-		public System.Threading.Tasks.ValueTask DisposeAsync()
+		public ValueTask DisposeAsync()
 		{
 			Dispose();
 

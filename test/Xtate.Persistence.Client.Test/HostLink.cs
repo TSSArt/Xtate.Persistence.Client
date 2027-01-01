@@ -31,13 +31,13 @@ internal sealed class HostLink(HttpMessageHandler servers) : DelegatingHandler(s
 
 	private readonly List<string> _done = [];
 
+	private bool _breakAfterLoss;
+
 	private CancellationTokenSource _broken = new();
 
 	private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 	private (string Request, TaskCompletionSource Reached, TaskCompletionSource Released)? _held;
-
-	private bool _breakAfterLoss;
 
 	private bool _isBroken;
 

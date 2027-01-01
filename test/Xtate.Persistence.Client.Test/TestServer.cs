@@ -33,11 +33,11 @@ using Xtate.Persistence.Server;
 namespace Xtate.Persistence.Client.Test;
 
 /// <summary>
-///     The real persistence server on a free port of this machine: everybody may use everything, unless the
-///     test says otherwise. Its tables are in a schema of their own, <c>xc_&lt;random&gt;</c>, which is dropped on disposal. The connection strings of
-///     a user that may create a schema and of a restricted one are read from <c>XTXDB_PERSISTENCE_MIGRATOR</c>
-///     and <c>XTXDB_PERSISTENCE_RUNTIME</c> or from <c>XTXDB_IDENTITY_MIGRATOR</c> and
-///     <c>XTXDB_IDENTITY_RUNTIME</c>; from the user or the process environment. Without a pair the test is
+///     The real persistence server on a free port of this machine: everybody may use everything, unless the test says
+///     otherwise. Its tables are in a schema of their own, <c>xc_&lt;random&gt;</c>, which is dropped on disposal.
+///     The connection strings of a user that may create a schema and of a restricted one are read from
+///     <c>XTXDB_PERSISTENCE_MIGRATOR</c> and <c>XTXDB_PERSISTENCE_RUNTIME</c> or from <c>XTXDB_IDENTITY_MIGRATOR</c>
+///     and <c>XTXDB_IDENTITY_RUNTIME</c>; from the user or the process environment. Without a pair the test is
 ///     inconclusive.
 /// </summary>
 internal sealed class TestServer : IAsyncDisposable
