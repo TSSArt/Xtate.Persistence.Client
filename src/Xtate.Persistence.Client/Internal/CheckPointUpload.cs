@@ -106,9 +106,9 @@ internal sealed class CheckPointUpload : IDisposable
 			await _call.RequestStream.CompleteAsync().ConfigureAwait(false);
 			await _call.ResponseAsync.ConfigureAwait(false);
 		}
-		catch (Exception ex) when (ex is not RpcException && !attempt.Token.IsCancellationRequested)
+		catch (Exception) when (!attempt.Token.IsCancellationRequested)
 		{
-			// The server ended the call while something was sent: its status says why.
+			// The server ended the call while something was sent: only its status says why, the write is just cancelled.
 			await _call.ResponseAsync.ConfigureAwait(false);
 
 			throw;
